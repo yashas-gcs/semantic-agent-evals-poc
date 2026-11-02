@@ -1,0 +1,83 @@
+name: Semantic Agent Evals CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      agent_version:
+        description: "Agent version to evaluate ('compare' runs v1 vs v2; 'v1_naive' demonstrates a failing CI gate)"
+        required: true
+        default: "compare"
+        type: choice
+        options:
+          - compare
+          - v2_governed
+          - v1_naive
+      trials:
+        description: "Number of trials (k) per test case for pass@k and pass^k"
+        required: true
+        default: "3"
+        type: string
+      provider:
+        description: "Execution provider ('simulated' or 'gemini')"
+        required: true
+        default: "simulated"
+        type: choice
+        options:
+          - simulated
+          - gemini
+      enforce_gate:
+        description: "Fail CI job if pass^k < 90% or Governance Safety < 100%"
+        required: true
+        default: true
+        type: boolean
+
+jobs:
+  run-semantic-evals:
+    name: Run Multi-Layer Evals & Generate HTML Report
+    runs-on: self-hosted
+
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+
+      - name: Verify Local Python Compute Environment
+        run: |
+          echo "Running on self-hosted host: $(hostname)"
+          python3 --version
+
+      - name: Run Grader & Semantic Compiler Unit Tests (Meta-Evals)
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Execute Evaluation Harness & Regression Gate
+        run: |
+          VERSION="${{ inputs.agent_version || 'compare' }}"
+          TRIALS="${{ inputs.trials || '3' }}"
+          PROVIDER="${{ inputs.provider || 'simulated' }}"
+          GATE_FLAG="--enforce-gate"
+          if [ "${{ inputs.enforce_gate }}" = "false" ]; then
+            GATE_FLAG=""
+          fi
+
+          python3 run_evals.py \
+            --version "$VERSION" \
+            --trials "$TRIALS" \
+            --provider "$PROVIDER" \
+            $GATE_FLAG
+
+      - name: Upload HTML Scorecard & Trace Artifacts
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: eval-scorecard-report-${{ github.run_number }}
+          path: |
+            reports/eval_scorecard.html
+            reports/eval_scorecard.md
+            reports/latest_run.json
+          retention-days: 30
