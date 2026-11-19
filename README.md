@@ -9,16 +9,18 @@ End-to-end, zero-dependency Python evaluation platform connecting **Semantic Mod
 ## System Architecture
 
 ```mermaid
-flowchart TB
-    CI["GitHub Actions (Self-Hosted Linux)<br/>& Meta-Eval Unit Tests (8 Checks)"] --> H["Eval Harness<br/>(k-Trials: pass@1 · pass@k · pass^k)"]
-    DS["Stratified Golden Dataset<br/>(16 Cases · 5 Categories)"] --> H
-    H --> A["Semantic Agent<br/>(v1_naive vs v2_governed)"]
-    C["Semantic Catalog &<br/>SQLite Query Compiler"] <--> A
-    LLM["Model Provider<br/>(Simulated / Gemini API)"] -.-> A
-    A --> G["5-Layer Grader Pyramid<br/>1. Governance & PII · 2. Component F1 · 3. SQLite Row Match<br/>4. Tool Trajectory & Budgets · 5. CoT LLM-as-a-Judge"]
-    G --> GATE["CI Quality Gate<br/>(Gov 100% · pass^k >= 90%)"]
-    G --> DASH["HTML Dashboard<br/>(--serve / CI Artifact)"]
-    G --> SUM["GitHub Summary (MD)<br/>& JSON Trace"]
+flowchart LR
+    CI["GitHub Actions (Self-Hosted)<br/>& Meta-Eval Tests (8)"] --> H
+    DS["Stratified Golden Dataset<br/>(16 Cases · 5 Categories)"] --> H["Evaluation Harness<br/>(k-Trials: pass@k, pass^k)"]
+    H --> A["Semantic Analytics Agent<br/>(v1_naive vs v2_governed)"]
+    A <--> C["Semantic Catalog &<br/>SQLite Query Compiler"]
+    A --> G["5-Layer Grader Suite"]
+    G --> G1["1. Code Unit & Governance"]
+    G --> G2["2. Semantic Component F1"]
+    G --> G3["3. Warehouse Outcome Match"]
+    G --> G4["4. Tool Trajectory & Budgets"]
+    G --> G5["5. CoT LLM-as-a-Judge"]
+    G1 & G2 & G3 & G4 & G5 --> R["CI Regression Gate,<br/>HTML Dashboard (--serve)<br/>& MD / JSON Artifacts"]
 ```
 
 ---
