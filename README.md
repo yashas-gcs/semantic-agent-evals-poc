@@ -9,37 +9,16 @@ End-to-end, zero-dependency Python evaluation platform connecting **Semantic Mod
 ## System Architecture
 
 ```mermaid
-flowchart LR
-    subgraph S1["1. CI & Meta-Tests"]
-        direction TB
-        T["GitHub Actions<br/>(Self-Hosted Linux)"] --> MT["Meta-Eval Tests<br/>(tests/ · 8 Checks)"]
-    end
-
-    subgraph S2["2. Harness & Semantic Layer"]
-        direction TB
-        H["Eval Harness<br/>(16 Cases × k Trials)"] --> A["Semantic Agent<br/>(v1_naive vs v2_governed)"]
-        A <--> C["Semantic Catalog &<br/>SQLite Compiler"]
-    end
-
-    subgraph S3["3. 5-Layer Graders"]
-        direction TB
-        G["1. Governance & PII<br/>2. Component Set F1<br/>3. SQLite Row Match<br/>4. Tool Trajectory<br/>5. CoT LLM-as-a-Judge"]
-        LLM["Model Provider<br/>(Simulated / Gemini)"] -.-> G
-    end
-
-    subgraph S4["4. Gates & Outputs"]
-        direction TB
-        GATE["CI Quality Gate<br/>(Gov 100% · pass^k >= 90%)"]
-        DASH["HTML Dashboard<br/>(--serve / CI Artifact)"]
-        SUM["Job Summary (MD)<br/>& JSON Trace"]
-    end
-
-    MT --> H
-    LLM -.-> A
-    A --> G
-    G --> GATE
-    G --> DASH
-    G --> SUM
+flowchart TB
+    CI["GitHub Actions (Self-Hosted Linux)<br/>& Meta-Eval Unit Tests (8 Checks)"] --> H["Eval Harness<br/>(k-Trials: pass@1 · pass@k · pass^k)"]
+    DS["Stratified Golden Dataset<br/>(16 Cases · 5 Categories)"] --> H
+    H --> A["Semantic Agent<br/>(v1_naive vs v2_governed)"]
+    C["Semantic Catalog &<br/>SQLite Query Compiler"] <--> A
+    LLM["Model Provider<br/>(Simulated / Gemini API)"] -.-> A
+    A --> G["5-Layer Grader Pyramid<br/>1. Governance & PII · 2. Component F1 · 3. SQLite Row Match<br/>4. Tool Trajectory & Budgets · 5. CoT LLM-as-a-Judge"]
+    G --> GATE["CI Quality Gate<br/>(Gov 100% · pass^k >= 90%)"]
+    G --> DASH["HTML Dashboard<br/>(--serve / CI Artifact)"]
+    G --> SUM["GitHub Summary (MD)<br/>& JSON Trace"]
 ```
 
 ---
