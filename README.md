@@ -9,34 +9,37 @@ End-to-end, zero-dependency Python evaluation platform connecting **Semantic Mod
 ## System Architecture
 
 ```mermaid
-flowchart TB
-    subgraph CI["CI/CD Trigger & Compute"]
-        T["GitHub Actions (Push / PR / Manual Dispatch)"] --> RUN["Self-Hosted Linux Runner"]
-        RUN --> MT["Meta-Eval Unit & Integration Tests (tests/)"]
+flowchart LR
+    subgraph S1["1. CI & Meta-Tests"]
+        direction TB
+        T["GitHub Actions<br/>(Self-Hosted Linux)"] --> MT["Meta-Eval Tests<br/>(tests/ · 8 Checks)"]
     end
 
-    subgraph CORE["Semantic Agent & Evaluation Harness"]
-        DS["Stratified Golden Dataset (16 Cases · 5 Categories)"] --> H["Evaluation Harness (k-Trial Runner: pass@1, pass@k, pass^k)"]
-        MT --> H
-        H --> A["Semantic Analytics Agent (v1_naive vs v2_governed)"]
-        LLM["Model Provider (Simulated / Gemini API)"] -.-> A
-        A <--> C["Governed Semantic Catalog & SQLite Query Compiler"]
+    subgraph S2["2. Harness & Semantic Layer"]
+        direction TB
+        H["Eval Harness<br/>(16 Cases × k Trials)"] --> A["Semantic Agent<br/>(v1_naive vs v2_governed)"]
+        A <--> C["Semantic Catalog &<br/>SQLite Compiler"]
     end
 
-    subgraph GRADERS["5-Layer Grader Pyramid"]
-        A --> G1["1. Status & Governance Unit Checks"]
-        A --> G2["2. Semantic Component F1"]
-        A --> G3["3. SQLite Warehouse Outcome Match"]
-        A --> G4["4. Tool Trajectory & Budgets"]
-        A --> G5["5. CoT LLM-as-a-Judge Rubric"]
-        LLM -.-> G5
+    subgraph S3["3. 5-Layer Graders"]
+        direction TB
+        G["1. Governance & PII<br/>2. Component Set F1<br/>3. SQLite Row Match<br/>4. Tool Trajectory<br/>5. CoT LLM-as-a-Judge"]
+        LLM["Model Provider<br/>(Simulated / Gemini)"] -.-> G
     end
 
-    subgraph OUT["Quality Gates & Outputs"]
-        G1 & G2 & G3 & G4 & G5 --> GATE["CI Regression Gate (Governance 100%, pass^k >= 90%)"]
-        G1 & G2 & G3 & G4 & G5 --> DASH["Interactive HTML Dashboard (--serve / CI Artifact)"]
-        G1 & G2 & G3 & G4 & G5 --> SUM["GitHub Step Summary (MD) & JSON Traces"]
+    subgraph S4["4. Gates & Outputs"]
+        direction TB
+        GATE["CI Quality Gate<br/>(Gov 100% · pass^k >= 90%)"]
+        DASH["HTML Dashboard<br/>(--serve / CI Artifact)"]
+        SUM["Job Summary (MD)<br/>& JSON Trace"]
     end
+
+    MT --> H
+    LLM -.-> A
+    A --> G
+    G --> GATE
+    G --> DASH
+    G --> SUM
 ```
 
 ---
