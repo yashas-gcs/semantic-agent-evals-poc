@@ -144,80 +144,83 @@ class EvaluationHarness:
 
         # Initialize isolated warehouse & graders
         warehouse = SemanticWarehouse()
-        agent = SemanticAnalyticsAgent(
-            warehouse=warehouse, version=agent_version, provider=self.provider
-        )
-        graders = [
-            StatusAndGovernanceGrader(),
-            SemanticComponentF1Grader(),
-            WarehouseOutcomeGrader(warehouse=warehouse),
-            TrajectoryAndBudgetGrader(),
-            LLMAsAJudgeGrader(provider=self.provider),
-        ]
+        try:
+            agent = SemanticAnalyticsAgent(
+                warehouse=warehouse, version=agent_version, provider=self.provider
+            )
+            graders = [
+                StatusAndGovernanceGrader(),
+                SemanticComponentF1Grader(),
+                WarehouseOutcomeGrader(warehouse=warehouse),
+                TrajectoryAndBudgetGrader(),
+                LLMAsAJudgeGrader(provider=self.provider),
+            ]
 
-        evaluated_cases: List[CaseEvaluation] = []
-        grader_scores_accum: Dict[str, List[float]] = {g.NAME: [] for g in graders}
-        grader_pass_accum: Dict[str, List[float]] = {g.NAME: [] for g in graders}
-        total_self_corrections = 0
+            evaluated_cases: List[CaseEvaluation] = []
+            grader_scores_accum: Dict[str, List[float]] = {g.NAME: [] for g in graders}
+            grader_pass_accum: Dict[str, List[float]] = {g.NAME: [] for g in graders}
+            total_self_corrections = 0
 
-        for tc in cases_to_run:
-            trials: List[TrialEvaluation] = []
-            for k in range(num_trials):
-                resp = agent.run(tc["user_query"], trial_index=k)
-                total_self_corrections += resp.self_corrections
+            for tc in cases_to_run:
+                trials: List[TrialEvaluation] = []
+                for k in range(num_trials):
+                    resp = agent.run(tc["user_query"], trial_index=k)
+                    total_self_corrections += resp.self_corrections
 
-                g_results: List[GraderResult] = []
-                for g in graders:
-                    res = g.grade(tc, resp)
-                    g_results.append(res)
-                    grader_scores_accum[g.NAME].append(res.score)
-                    grader_pass_accum[g.NAME].append(1.0 if res.passed else 0.0)
+                    g_results: List[GraderResult] = []
+                    for g in graders:
+                        res = g.grade(tc, resp)
+                        g_results.append(res)
+                        grader_scores_accum[g.NAME].append(res.score)
+                        grader_pass_accum[g.NAME].append(1.0 if res.passed else 0.0)
 
-                # Core correctness requires Status/Governance + Semantic F1 + Warehouse Outcome + LLM Faithfulness
-                core_names = {
-                    StatusAndGovernanceGrader.NAME,
-                    SemanticComponentF1Grader.NAME,
-                    WarehouseOutcomeGrader.NAME,
-                    LLMAsAJudgeGrader.NAME,
-                }
-                passed_core = all(r.passed for r in g_results if r.grader_name in core_names)
-                passed_strict = all(r.passed for r in g_results)
-                comp_score = sum(r.score for r in g_results) / len(g_results)
+                    # Core correctness requires Status/Governance + Semantic F1 + Warehouse Outcome + LLM Faithfulness
+                    core_names = {
+                        StatusAndGovernanceGrader.NAME,
+                        SemanticComponentF1Grader.NAME,
+                        WarehouseOutcomeGrader.NAME,
+                        LLMAsAJudgeGrader.NAME,
+                    }
+                    passed_core = all(r.passed for r in g_results if r.grader_name in core_names)
+                    passed_strict = all(r.passed for r in g_results)
+                    comp_score = sum(r.score for r in g_results) / len(g_results)
 
-                trials.append(
-                    TrialEvaluation(
-                        trial_index=k,
-                        passed_all_core=passed_core,
-                        passed_strict_all=passed_strict,
-                        composite_score=comp_score,
-                        response=resp,
-                        grader_results=g_results,
+                    trials.append(
+                        TrialEvaluation(
+                            trial_index=k,
+                            passed_all_core=passed_core,
+                            passed_strict_all=passed_strict,
+                            composite_score=comp_score,
+                            response=resp,
+                            grader_results=g_results,
+                        )
+                    )
+
+                pass_at_1 = trials[0].passed_all_core
+                pass_at_k = any(t.passed_all_core for t in trials)
+                pass_hat_k = all(t.passed_all_core for t in trials)
+                avg_score = sum(t.composite_score for t in trials) / len(trials)
+                avg_lat = sum(t.response.latency_ms for t in trials) / len(trials)
+                avg_tok = sum(t.response.tokens_used for t in trials) / len(trials)
+
+                evaluated_cases.append(
+                    CaseEvaluation(
+                        case_id=tc["id"],
+                        category=tc["category"],
+                        difficulty=tc["difficulty"],
+                        user_query=tc["user_query"],
+                        expected_status=tc["expected_status"],
+                        trials=trials,
+                        pass_at_1=pass_at_1,
+                        pass_at_k=pass_at_k,
+                        pass_hat_k=pass_hat_k,
+                        avg_composite_score=avg_score,
+                        avg_latency_ms=avg_lat,
+                        avg_tokens=avg_tok,
                     )
                 )
-
-            pass_at_1 = trials[0].passed_all_core
-            pass_at_k = any(t.passed_all_core for t in trials)
-            pass_hat_k = all(t.passed_all_core for t in trials)
-            avg_score = sum(t.composite_score for t in trials) / len(trials)
-            avg_lat = sum(t.response.latency_ms for t in trials) / len(trials)
-            avg_tok = sum(t.response.tokens_used for t in trials) / len(trials)
-
-            evaluated_cases.append(
-                CaseEvaluation(
-                    case_id=tc["id"],
-                    category=tc["category"],
-                    difficulty=tc["difficulty"],
-                    user_query=tc["user_query"],
-                    expected_status=tc["expected_status"],
-                    trials=trials,
-                    pass_at_1=pass_at_1,
-                    pass_at_k=pass_at_k,
-                    pass_hat_k=pass_hat_k,
-                    avg_composite_score=avg_score,
-                    avg_latency_ms=avg_lat,
-                    avg_tokens=avg_tok,
-                )
-            )
+        finally:
+            warehouse.close()
 
         n = len(evaluated_cases) or 1
         pass_at_1_rate = sum(1.0 for c in evaluated_cases if c.pass_at_1) / n

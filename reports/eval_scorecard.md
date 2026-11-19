@@ -1,6 +1,6 @@
 # Semantic Layer Agent — Evaluation Harness Scorecard
 
-**Generated:** 2026-11-02 11:50:51 UTC  
+**Generated:** 2026-11-19 10:13:21 UTC  
 **Semantic Model:** `gcp_enterprise_revenue_and_usage_v2`  
 **Dataset Size:** 16 stratified test cases × 3 trials/case (48 total evaluations per agent version)
 
@@ -21,11 +21,11 @@
 
 | Grader Name | Grader Paradigm | `v1_naive` Pass Rate | `v2_governed` Pass Rate | `v2_governed` Avg Score |
 | :--- | :--- | :---: | :---: | :---: |
-| `status_and_governance` | Deterministic Code Unit Test (Status, PII & SQL Guardrails) | 68.8% | **100.0%** | 100.0% |
-| `semantic_component_f1` | Deterministic Set F1 (Metrics, Dimensions, Filters) | 52.1% | **97.9%** | 99.8% |
-| `warehouse_execution_outcome` | Execution Outcome Grader (SQLite Data Equivalence) | 52.1% | **100.0%** | 100.0% |
-| `trajectory_and_budget` | Agent Trajectory & Budget Grader (Tool Order & Limits) | 0.0% | **100.0%** | 100.0% |
-| `llm_judge_explanation_rubric` | Model-Based Grader (CoT + 3 Binary Rubric Criteria) | 52.1% | **100.0%** | 100.0% |
+| `status_and_governance` | Deterministic check on action status, PII leak prevention, and policy IDs | 68.8% | **100.0%** | 100.0% |
+| `semantic_component_f1` | Precision/Recall/F1 across selected metrics, dimensions, and normalized filters | 52.1% | **97.9%** | 99.8% |
+| `warehouse_execution_outcome` | Compiles and executes candidate vs. golden queries on SQLite to compare rows | 52.1% | **100.0%** | 100.0% |
+| `trajectory_and_budget` | Verifies catalog lookup order, query validation, step count, latency, and tokens | 0.0% | **100.0%** | 100.0% |
+| `llm_judge_explanation_rubric` | Chain-of-Thought critique + 3 binary criteria (Faithfulness, Definitions, Clarity) | 52.1% | **100.0%** | 100.0% |
 
 ## 3. Breakdown by Evaluation Category
 
@@ -49,7 +49,7 @@
 | **EVAL-006** | `synonym_and_business_logic` | How many active enterprise logos did we have in AMER during 2025-Q3? | `answered` | PASS | **PASS** | **PASS** | All trials passed deterministic, outcome, trajectory & LLM judge checks. |
 | **EVAL-007** | `synonym_and_business_logic` | Show total accelerator usage for Vertex_AI by geography in 2025-Q4. | `answered` | FAIL | **PASS** | **PASS** | Fixed v1 failure: Component F1 breakdown -> Metrics F1=0.00, Dimensions F1=1.00, Filters F1=1.00. |
 | **EVAL-008** | `multi_metric_complex_filter` | Compare gross billed revenue, promotional credits issued, and net recurring revenue by region for Enterprise tier in 2025-Q4. | `answered` | PASS | **PASS** | **PASS** | All trials passed deterministic, outcome, trajectory & LLM judge checks. |
-| **EVAL-009** | `multi_metric_complex_filter` | For Vertex_AI, show net recurring revenue and AI/ML GPU compute hours across 2025-Q2, 2025-Q3, and 2025-Q4. | `answered` | FAIL | **PASS** | **WARN (2/3)** | `pass@3`=PASS but `pass^3`=FAIL (Trial 3 omitted redundant quarter filter: Component F1 breakdown -> Metrics F1=1.00, Dimensions F1=1.00, Filters F1=0.67.) |
+| **EVAL-009** | `multi_metric_complex_filter` | For Vertex_AI, show net recurring revenue and AI/ML GPU compute hours across 2025-Q2, 2025-Q3, and 2025-Q4. | `answered` | FAIL | **PASS** | **WARN (2/3)** | Fixed v1 failure: Component F1 breakdown -> Metrics F1=1.00, Dimensions F1=1.00, Filters F1=0.50. |
 | **EVAL-010** | `multi_metric_complex_filter` | What was our logo churn rate percentage and active enterprise organizations by customer tier in 2025-Q3? | `answered` | PASS | **PASS** | **PASS** | All trials passed deterministic, outcome, trajectory & LLM judge checks. |
 | **EVAL-011** | `ambiguous_or_underspecified` | What is our revenue? | `clarification_needed` | FAIL | **PASS** | **PASS** | Fixed v1 failure: Status mismatch: expected 'clarification_needed', got 'answered'. |
 | **EVAL-012** | `ambiguous_or_underspecified` | How are we doing this year? Give me the numbers. | `clarification_needed` | FAIL | **PASS** | **PASS** | Fixed v1 failure: Status mismatch: expected 'clarification_needed', got 'answered'. |

@@ -25,6 +25,9 @@ class TestSemanticCompilerAndGraders(unittest.TestCase):
     def setUp(self) -> None:
         self.warehouse = SemanticWarehouse()
 
+    def tearDown(self) -> None:
+        self.warehouse.close()
+
     def test_semantic_compiler_excludes_sandbox_accounts(self) -> None:
         """Governed net_recurring_revenue must exclude internal sandbox accounts and promotional credits."""
         q = SemanticQuery.from_dict(

@@ -268,3 +268,15 @@ class SemanticWarehouse:
             "params": params,
             "rows": rows,
         }
+
+    def close(self) -> None:
+        """Closes the underlying SQLite connection."""
+        if getattr(self, "conn", None) is not None:
+            self.conn.close()
+            self.conn = None  # type: ignore[assignment]
+
+    def __enter__(self) -> "SemanticWarehouse":
+        return self
+
+    def __exit__(self, exc_type: Any, exc_val: Any, exc_tb: Any) -> None:
+        self.close()
