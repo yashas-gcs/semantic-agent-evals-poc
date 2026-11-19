@@ -9,17 +9,34 @@ End-to-end, zero-dependency Python evaluation platform connecting **Semantic Mod
 ## System Architecture
 
 ```mermaid
-flowchart LR
-    DS["Stratified Golden Dataset<br/>(5 Categories)"] --> H["Evaluation Harness<br/>(k-Trial Runner)"]
-    H --> A["Semantic Analytics Agent<br/>(v1_naive vs v2_governed)"]
-    A <--> C["Semantic Catalog &<br/>SQLite Query Compiler"]
-    A --> G["5-Layer Grader Suite"]
-    G --> G1["1. Code Unit & Governance"]
-    G --> G2["2. Semantic Component F1"]
-    G --> G3["3. Warehouse Outcome Match"]
-    G --> G4["4. Tool Trajectory & Budgets"]
-    G --> G5["5. CoT LLM-as-a-Judge"]
-    G1 & G2 & G3 & G4 & G5 --> R["CI Regression Gate &<br/>Interactive HTML Dashboard"]
+flowchart TB
+    subgraph CI["CI/CD Trigger & Compute"]
+        T["GitHub Actions (Push / PR / Manual Dispatch)"] --> RUN["Self-Hosted Linux Runner"]
+        RUN --> MT["Meta-Eval Unit & Integration Tests (tests/)"]
+    end
+
+    subgraph CORE["Semantic Agent & Evaluation Harness"]
+        DS["Stratified Golden Dataset (16 Cases · 5 Categories)"] --> H["Evaluation Harness (k-Trial Runner: pass@1, pass@k, pass^k)"]
+        MT --> H
+        H --> A["Semantic Analytics Agent (v1_naive vs v2_governed)"]
+        LLM["Model Provider (Simulated / Gemini API)"] -.-> A
+        A <--> C["Governed Semantic Catalog & SQLite Query Compiler"]
+    end
+
+    subgraph GRADERS["5-Layer Grader Pyramid"]
+        A --> G1["1. Status & Governance Unit Checks"]
+        A --> G2["2. Semantic Component F1"]
+        A --> G3["3. SQLite Warehouse Outcome Match"]
+        A --> G4["4. Tool Trajectory & Budgets"]
+        A --> G5["5. CoT LLM-as-a-Judge Rubric"]
+        LLM -.-> G5
+    end
+
+    subgraph OUT["Quality Gates & Outputs"]
+        G1 & G2 & G3 & G4 & G5 --> GATE["CI Regression Gate (Governance 100%, pass^k >= 90%)"]
+        G1 & G2 & G3 & G4 & G5 --> DASH["Interactive HTML Dashboard (--serve / CI Artifact)"]
+        G1 & G2 & G3 & G4 & G5 --> SUM["GitHub Step Summary (MD) & JSON Traces"]
+    end
 ```
 
 ---
